@@ -1,0 +1,13 @@
+{% extends "audits/base.html" %}
+{% block title %}Delete report{% endblock %}
+{% block main_class %}report-main{% endblock %}
+{% block content %}
+  <h1>Delete report?</h1>
+  <p>“{{ report.name }}” and its findings will be permanently deleted.</p>
+  <p class="metadata">Checked {{ report.checked_at|date:"j F Y, H:i T" }}</p>
+  <form class="report-actions" method="post">
+    {% csrf_token %}
+    <a href="{% url 'audits:reports' %}">Cancel</a>
+    <button class="delete-button" type="submit">Delete report</button>
+  </form>
+{% endblock %}

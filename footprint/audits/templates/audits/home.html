@@ -1,0 +1,38 @@
+{% extends "audits/base.html" %}
+{% block title %}Home{% endblock %}
+{% block main_class %}reports-main{% endblock %}
+{% block content %}
+  <h1>Welcome {{ user.display_name|default:user.username }}</h1>
+  <form class="fields report-search" method="get" action="{% url 'audits:home' %}" role="search">
+    <div>
+      <label for="report-query">Search reports by name</label>
+      <div class="search-controls">
+        <input type="search" id="report-query" name="q" value="{{ query }}">
+        <button type="submit">Search</button>
+        {% if query %}<a href="{% url 'audits:home' %}">Clear</a>{% endif %}
+      </div>
+    </div>
+  </form>
+  <section aria-labelledby="home-reports-heading">
+    <div class="home-reports-heading">
+      <h2 id="home-reports-heading">{% if query %}Search results{% else %}Recent reports{% endif %}</h2>
+      <a href="{% url 'audits:reports' %}">All reports</a>
+    </div>
+    <ul class="cards reports-grid">
+      {% for report in reports %}
+        <li>
+          <h3><a href="{% url 'audits:report' report.pk %}">{{ report.name }}</a></h3>
+          {% include "audits/report_card_details.html" %}
+        </li>
+      {% empty %}
+        <li class="empty-state">
+          {% if query %}
+            No reports match that name.
+          {% else %}
+            No saved reports yet. <a href="{% url 'audits:check' %}">Run a check</a>.
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endblock %}

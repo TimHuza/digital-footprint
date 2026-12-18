@@ -1,0 +1,11 @@
+{% extends "audits/base.html" %}
+{% block title %}Create an account{% endblock %}
+{% block content %}
+  <h1>Create an account</h1>
+  <form method="post" class="fields">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit">Create account</button>
+  </form>
+  <p><a href="{% url 'audits:login' %}">Back to sign in</a></p>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Digital Footprint Check</title>
+  <link rel="stylesheet" href="{% static 'audits/dashboard.css' %}">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="{% url 'audits:home' %}">Digital Footprint Check</a>
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'audits:logout' %}" class="session">
+        {% csrf_token %}
+        <span>{{ user.display_name|default:user.username }}</span>
+        <button type="submit" class="secondary">Sign out</button>
+      </form>
+    {% endif %}
+  </header>
+  <div class="{% if user.is_authenticated %}dashboard{% else %}auth{% endif %}">
+    {% if user.is_authenticated %}
+      <nav class="sidebar" aria-label="Dashboard">
+        <a href="{% url 'audits:check' %}"{% if tab == 'check' %} aria-current="page"{% endif %}>Check</a>
+        <a href="{% url 'audits:reports' %}"{% if tab == 'reports' %} aria-current="page"{% endif %}>Reports</a>
+      </nav>
+    {% endif %}
+    <main id="main" tabindex="-1" class="{% block main_class %}{% endblock %}">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

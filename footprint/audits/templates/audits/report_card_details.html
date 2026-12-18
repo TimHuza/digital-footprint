@@ -1,0 +1,3 @@
+<p>{{ report.description }}</p>
+<p class="metadata">{{ report.get_mode_display }}</p>
+<time datetime="{{ report.checked_at|date:'c' }}">{{ report.checked_at|date:"j F Y, H:i T" }}</time>
