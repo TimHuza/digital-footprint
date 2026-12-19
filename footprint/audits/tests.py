@@ -1,13 +1,19 @@
-from unittest.mock import patch
+import json
+from unittest.mock import Mock, patch
 
 from django.test import TestCase
 from django.urls import reverse
 
 from .models import ProfileDecision, ProviderOutcome, Report, User
+from .ollama import CISCO_MODEL, QWEN_MODEL
 from .providers import ProviderResult
 
 
 class AuditFlowTests(TestCase):
+    def setUp(self):
+        self.ollama_connection = self.enterContext(patch("audits.ollama.HTTPConnection"))
+        self.ollama_connection.return_value.request.side_effect = ConnectionRefusedError
+
     def register(self, username, password="12345678"):
         return self.client.post(reverse("audits:register"), {
             "username": username,
@@ -131,6 +137,8 @@ class AuditFlowTests(TestCase):
             failed = self.client.get(self.run_check())
         self.assertContains(failed, "Email check unavailable")
         self.assertContains(failed, "Example Profiles")
+        self.assertContains(failed, "Run the audit again later to retry incomplete checks.")
+        self.assertNotContains(failed, "Prioritized by Cisco Foundation-Sec")
 
         new_breach = {"id": "example-shop", "name": "Example Shop"}
         with patch("audits.services.live_results", return_value=[
@@ -201,7 +209,64 @@ class AuditFlowTests(TestCase):
         })
         self.assertContains(response, "Begin with a letter")
         live_results.assert_not_called()
+        self.ollama_connection.assert_not_called()
         self.assertFalse(Report.objects.exists())
+
+    @patch("audits.services.live_results")
+    def test_ollama_receives_only_sanitized_data_and_saves_ranked_advice(self, live_results):
+        self.register("first")
+        self.sign_in("first")
+        source = ProviderOutcome.Source
+        status = ProviderOutcome.Status
+        profile = {"id": "https://profiles.example.org/river", "name": "Example Profiles"}
+        live_results.return_value = [
+            ProviderResult(source.SHERLOCK, status.SUCCESS, [profile]),
+            ProviderResult(source.WHATSMYNAME, status.SUCCESS, [profile]),
+            ProviderResult(source.XPOSEDORNOT, status.SUCCESS, [
+                {"id": "shop", "name": "Example Shop", "exposed": ["Passwords", "private label"]},
+            ]),
+        ]
+        order = [
+            "watch_for_phishing", "change_exposed_passwords", "review_profile_leads",
+            "enable_two_factor_authentication",
+        ]
+        connection = self.ollama_connection.return_value
+        connection.request.side_effect = None
+        def make_response(result):
+            response = Mock(status=200)
+            response.read.return_value = json.dumps({"done": True, "response": json.dumps(result)}).encode()
+            return response
+
+        with patch.object(connection, "getresponse") as getresponse:
+            getresponse.return_value.__enter__.side_effect = [
+                make_response({"action": "run_audit"}), make_response({"order": order}),
+            ]
+            report_url = self.run_check()
+
+        live_results.assert_called_once_with("river", "river@example.org")
+        requests = [json.loads(call.args[2]) for call in connection.request.call_args_list]
+        self.assertEqual([request["model"] for request in requests], [QWEN_MODEL, CISCO_MODEL])
+        self.assertIn('"profile_count": 1', requests[1]["prompt"])
+        self.assertIn('"exposure_categories": ["passwords"]', requests[1]["prompt"])
+        sent_data = json.dumps(requests)
+        for private_value in ("river", "Example Shop", "private label", "Fictional audit"):
+            self.assertNotIn(private_value, sent_data)
+        self.assertEqual(Report.objects.get().advice_order, order)
+        for _ in range(2):
+            report = self.client.get(report_url)
+            self.assertContains(report, "Prioritized by Cisco Foundation-Sec")
+            self.assertTrue(report.context["advice"][0].startswith("Be cautious"))
+        self.assertEqual(connection.request.call_count, 2)
+
+        with patch.object(connection, "getresponse") as getresponse:
+            getresponse.return_value.__enter__.side_effect = [
+                make_response({"action": "unapproved"}), make_response({"order": ["unapproved"]}),
+            ]
+            fallback = self.client.get(self.run_check())
+
+        self.assertNotContains(fallback, "Prioritized by Cisco Foundation-Sec")
+        self.assertContains(fallback, "Example Shop")
+        self.assertTrue(fallback.context["advice"][0].startswith("If a breach exposed"))
 
 
 class HomeTests(TestCase):

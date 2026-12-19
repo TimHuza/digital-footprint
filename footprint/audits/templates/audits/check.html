@@ -9,7 +9,7 @@
       {% csrf_token %}
       {{ form.as_div }}
       <button type="submit">Run check</button>
-      <p role="status" hidden>Running check…</p>
+      <p role="status" hidden>Running check. This can take up to two minutes.</p>
       <p role="alert" hidden>Could not load the result. Check <a href="{% url 'audits:reports' %}">Reports</a> before trying again.</p>
     </form>
   </div>

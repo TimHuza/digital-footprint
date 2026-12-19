@@ -1,18 +1,29 @@
+import logging
+
 from django.db import transaction
 
-from .models import ProfileDecision, ProviderOutcome, Report, User
+from . import ollama
+from .advice import default_advice_ids, summarize_findings
 from .live_providers import live_results
+from .models import ProfileDecision, ProviderOutcome, Report, User
+
+
+logger = logging.getLogger(__name__)
 
 
 def run_audit(owner, username, email, report_name, description):
     # Finish network requests before taking the account lock.
     email = email.lower()
+    if not ollama.request_audit():
+        logger.info("Proceeding directly because Ollama did not return an approved audit request.")
     results = live_results(username, email)
-    return save_audit(owner, username, email, report_name, description, results)
+    summary = summarize_findings(results)
+    advice_order = ollama.rank_advice(summary, default_advice_ids(summary))
+    return save_audit(owner, username, email, report_name, description, results, advice_order)
 
 
 @transaction.atomic
-def save_audit(owner, username, email, report_name, description, results):
+def save_audit(owner, username, email, report_name, description, results, advice_order):
     # Serialize baseline reads and report writes for overlapping checks by this account.
     User.objects.select_for_update().get(pk=owner.pk)
     successes = ProviderOutcome.objects.filter(
@@ -29,7 +40,7 @@ def save_audit(owner, username, email, report_name, description, results):
 
     report = Report.objects.create(
         owner=owner, mode=Report.Mode.LIVE, name=report_name, description=description,
-        checked_username=username, checked_email=email,
+        checked_username=username, checked_email=email, advice_order=advice_order,
     )
     for result in results:
         previous_ids = baselines.get(result.source)

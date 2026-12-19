@@ -20,6 +20,7 @@ class Report(models.Model):
     checked_username = models.CharField(max_length=150)
     checked_email = models.EmailField()
     checked_at = models.DateTimeField(auto_now_add=True)
+    advice_order = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["-checked_at", "-pk"]

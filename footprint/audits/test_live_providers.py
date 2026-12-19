@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from django.test import SimpleTestCase
 
-from .live_providers import live_results, parse_sherlock_csv, sherlock, whatsmyname, xposedornot
+from .live_providers import WMN_RULES, live_results, parse_sherlock_csv, sherlock, whatsmyname, xposedornot
 from .models import ProviderOutcome
 
 
@@ -58,17 +58,17 @@ class ProviderTests(SimpleTestCase):
 
     @patch("audits.live_providers.http_get")
     def test_whatsmyname_keeps_matches_when_another_site_fails(self, get):
-        from .live_providers import WMN_RULES
-
-        rules = [rule for rule in WMN_RULES if rule["name"] in {"GitLab", "Gitea", "Bandcamp"}]
-        self.assertEqual(len(rules), 3)
+        rules = {
+            rule["name"]: rule for rule in WMN_RULES if rule["name"] in {"GitLab", "Gitea", "Bandcamp"}
+        }
+        self.assertEqual(set(rules), {"GitLab", "Gitea", "Bandcamp"})
         responses = {
             "gitlab.com": (200, '[{"id": 1, "extra": []}]'),
             "gitea.com": (429, "{}"),
             "bandcamp.com": (200, "<title>River collection | Bandcamp</title>"),
         }
         get.side_effect = lambda url, **kwargs: responses[urlsplit(url).hostname]
-        with patch("audits.live_providers.WMN_RULES", rules):
+        with patch("audits.live_providers.WMN_RULES", list(rules.values())):
             result = whatsmyname("River")
             self.assertEqual(result.status, Status.PARTIAL)
             self.assertCountEqual(result.findings, [
@@ -79,7 +79,7 @@ class ProviderTests(SimpleTestCase):
             responses.update({
                 "gitlab.com": (200, "[]"),
                 "gitea.com": (404, '{"message": "user redirect does not exist"}'),
-                "bandcamp.com": (404, rules[0]["m_string"]),
+                "bandcamp.com": (404, rules["Bandcamp"]["m_string"]),
             })
             no_match = whatsmyname("River")
             self.assertEqual(no_match.status, Status.SUCCESS)

@@ -4,6 +4,7 @@ from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST, require_safe, require_http_methods
 
+from .advice import ADVICE, default_advice_ids, summarize_findings
 from .forms import AuditForm, DecisionForm, RegistrationForm
 from .models import ProfileDecision, ProviderOutcome, Report, User
 from .services import report_findings, run_audit
@@ -87,11 +88,13 @@ def report(request, pk):
     saved_report = get_object_or_404(Report, pk=pk, owner=request.user)
     outcomes = list(saved_report.outcomes.order_by("pk"))
     profiles, breaches = report_findings(saved_report, outcomes)
+    advice_order = saved_report.advice_order or default_advice_ids(summarize_findings(outcomes))
     return render(request, "audits/report.html", {
         "report": saved_report,
         "outcomes": outcomes,
         "profiles": profiles,
         "breaches": breaches,
+        "advice": [ADVICE[item] for item in advice_order if item in ADVICE],
         "email_outcome": next(
             (item for item in outcomes if item.source == ProviderOutcome.Source.XPOSEDORNOT), None,
         ),

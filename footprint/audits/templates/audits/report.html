@@ -64,6 +64,9 @@
   </section>
   <section>
     <h2>Next steps</h2>
-    <p>Review the profile leads and mark any you recognize. If a breach exposed a password you still use, change it anywhere you used it.</p>
+    {% if report.advice_order %}<p class="metadata">Prioritized by Cisco Foundation-Sec in Ollama.</p>{% endif %}
+    <ol>
+      {% for action in advice %}<li>{{ action }}</li>{% endfor %}
+    </ol>
   </section>
 {% endblock %}
