@@ -16,9 +16,9 @@
       <p>{{ outcome.get_source_display }} could only check some sites.</p>
     {% endif %}
   {% endfor %}
-  <section>
+  <section data-report-list>
     <h2>Profile leads</h2>
-    <ul class="cards">
+    <ul class="cards" id="profile-leads">
       {% for profile in profiles %}
         <li>
           <h3><a href="{{ profile.url }}">{{ profile.name }}</a>{% if profile.is_new %} <span class="badge">New</span>{% endif %}</h3>
@@ -39,8 +39,10 @@
         <li>No profile leads to display.</li>
       {% endfor %}
     </ul>
+    <button type="button" class="secondary" data-show-more aria-controls="profile-leads" aria-label="More profile leads" hidden>More...</button>
+    <button type="button" class="secondary" data-show-less aria-controls="profile-leads" aria-label="Show less profile leads" hidden>Show less...</button>
   </section>
-  <section>
+  <section data-report-list>
     <h2>Email breaches</h2>
     {% if email_outcome.status == 'success' %}
       {% if report.mode == 'offline' %}
@@ -48,7 +50,7 @@
       {% else %}
         <p>Breach data from XposedOrNot.</p>
       {% endif %}
-      <ul class="cards">
+      <ul class="cards" id="email-breaches">
         {% for breach in breaches %}
           <li>
             <h3>{{ breach.name }}{% if breach.date %}, {{ breach.date }}{% elif breach.year %}, {{ breach.year }}{% endif %}{% if breach.is_new %} <span class="badge">New</span>{% endif %}</h3>
@@ -58,15 +60,10 @@
           <li>No breaches found by XposedOrNot{% if report.mode == 'offline' %} in the sample data{% endif %}.</li>
         {% endfor %}
       </ul>
+      <button type="button" class="secondary" data-show-more aria-controls="email-breaches" aria-label="More email breaches" hidden>More...</button>
+      <button type="button" class="secondary" data-show-less aria-controls="email-breaches" aria-label="Show less email breaches" hidden>Show less...</button>
     {% else %}
       <p>Email check unavailable.</p>
     {% endif %}
-  </section>
-  <section>
-    <h2>Next steps</h2>
-    {% if report.advice_order %}<p class="metadata">Prioritized by Cisco Foundation-Sec in Ollama.</p>{% endif %}
-    <ol>
-      {% for action in advice %}<li>{{ action }}</li>{% endfor %}
-    </ol>
   </section>
 {% endblock %}

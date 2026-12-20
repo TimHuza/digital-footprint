@@ -6,6 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} · Digital Footprint Check</title>
   <link rel="stylesheet" href="{% static 'audits/dashboard.css' %}">
+  {% if user.is_authenticated %}
+    <script src="{% static 'audits/check.js' %}" defer></script>
+  {% endif %}
 </head>
 <body>
   <header class="top">

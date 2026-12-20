@@ -1,5 +1,4 @@
 {% extends "audits/base.html" %}
-{% load static %}
 {% block title %}Check{% endblock %}
 {% block main_class %}check-main{% endblock %}
 {% block content %}
@@ -13,5 +12,4 @@
       <p role="alert" hidden>Could not load the result. Check <a href="{% url 'audits:reports' %}">Reports</a> before trying again.</p>
     </form>
   </div>
-  <script src="{% static 'audits/check.js' %}" defer></script>
 {% endblock %}

@@ -137,8 +137,7 @@ class AuditFlowTests(TestCase):
             failed = self.client.get(self.run_check())
         self.assertContains(failed, "Email check unavailable")
         self.assertContains(failed, "Example Profiles")
-        self.assertContains(failed, "Run the audit again later to retry incomplete checks.")
-        self.assertNotContains(failed, "Prioritized by Cisco Foundation-Sec")
+        self.assertNotContains(failed, "<h2>Next steps</h2>")
 
         new_breach = {"id": "example-shop", "name": "Example Shop"}
         with patch("audits.services.live_results", return_value=[
@@ -254,7 +253,7 @@ class AuditFlowTests(TestCase):
         self.assertEqual(Report.objects.get().advice_order, order)
         for _ in range(2):
             report = self.client.get(report_url)
-            self.assertContains(report, "Prioritized by Cisco Foundation-Sec")
+            self.assertNotContains(report, "<h2>Next steps</h2>")
             self.assertTrue(report.context["advice"][0].startswith("Be cautious"))
         self.assertEqual(connection.request.call_count, 2)
 
